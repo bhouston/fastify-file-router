@@ -13,6 +13,8 @@ minimumReleaseAgeExclude:
   - vitest
 
 overrides:
+  # websocket-driver <0.8.3 has critical/high advisories; sockjs (docs dev server) still asks for ^0.7
+  'sockjs>websocket-driver': ^0.8.3
   serialize-javascript: ^7.0.3
   source-map-js: ^1.2.2
   tinypool: ^2.1.2
