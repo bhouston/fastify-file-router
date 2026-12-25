@@ -188,8 +188,8 @@ describe('defineRoute', () => {
     });
 
     expect(route.schema.response).toBeDefined();
-    expect(route.schema.response?.[200]).toBeDefined();
-    expect(route.schema.response?.[400]).toBeDefined();
+    expect(route.schema.response[200]).toBeDefined();
+    expect(route.schema.response[400]).toBeDefined();
   });
 
   test('handles route with empty schema', () => {

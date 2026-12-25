@@ -1,3 +1,4 @@
+import type { Ajv } from 'ajv';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
@@ -39,7 +40,7 @@ export type RouteRegistrationRuntimeContext = {
   maxConcurrentTasks: number;
   taskLimit: LimitFunction;
   profiling: RouteRegistrationProfiling;
-  getAjv: () => Promise<import('ajv').Ajv | undefined>;
+  getAjv: () => Promise<Ajv | undefined>;
 };
 
 export function createRouteRegistrationRuntimeContext(options?: {
@@ -51,7 +52,7 @@ export function createRouteRegistrationRuntimeContext(options?: {
   };
 }): RouteRegistrationRuntimeContext {
   const maxConcurrentTasks = options?.maxConcurrentTasks ?? 64;
-  let ajvPromise: Promise<import('ajv').Ajv | undefined> | undefined;
+  let ajvPromise: Promise<Ajv | undefined> | undefined;
 
   return {
     maxConcurrentTasks,
@@ -72,7 +73,7 @@ export function createRouteRegistrationRuntimeContext(options?: {
             allErrors?: boolean;
             coerceTypes?: boolean | 'array';
             useDefaults?: boolean;
-          }) => import('ajv').Ajv;
+          }) => Ajv;
           return new AjvCtor({ allErrors: true, coerceTypes: true, useDefaults: true });
         } catch {
           return;
@@ -199,6 +200,7 @@ export function convertRoutePath(segments: string[], convention: FileRouteConven
   if (convention === 'remix') {
     return toRouteRemixStyle(segments, fullPath);
   }
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- JavaScript callers can pass any string
   if (convention === 'next') {
     return toRouteNextStyle(segments, fullPath);
   }
@@ -304,10 +306,10 @@ export function extractJsonSchemaParams(schema: unknown): string[] {
  * @param zodSchema - The Zod schema
  * @returns Array of property names
  */
-export function extractZodSchemaParams(zodSchema: z.ZodTypeAny): string[] {
+export function extractZodSchemaParams(zodSchema: z.ZodType): string[] {
   // Check if it's a ZodObject by checking for shape property
   // ZodObject has a shape property in its _def
-  const def = zodSchema._def as { shape?: Record<string, z.ZodTypeAny> };
+  const def = zodSchema.def as { shape?: Record<string, z.ZodType> } | undefined;
 
   if (!def || !('shape' in def)) {
     return [];
@@ -494,6 +496,7 @@ export async function registerRoutes(
         if (typeof handlerModule.route.handler !== 'function') {
           throw new Error(`Route handler in file ${fullPath} is not a function`);
         }
+        // oxlint-disable-next-line typescript/no-unnecessary-condition -- route modules are untrusted; schema may be absent
         if (handlerModule.route.schema && typeof handlerModule.route.schema !== 'object') {
           throw new Error(`Route schema in file ${fullPath} is not an object`);
         }
@@ -531,7 +534,7 @@ export async function registerRoutes(
         // Otherwise, use the JSON Schema from schema.params
         let paramsSchema: unknown = schema.params;
         if (paramsSchemaType === 'zod' && zodSchemas && typeof zodSchemas === 'object' && 'params' in zodSchemas) {
-          const zodParamsSchema = (zodSchemas as { params?: z.ZodTypeAny }).params;
+          const zodParamsSchema = (zodSchemas as { params?: z.ZodType }).params;
           if (zodParamsSchema) {
             paramsSchema = zodParamsSchema;
           }
@@ -547,7 +550,7 @@ export async function registerRoutes(
       // Check if we have Zod response schemas specifically
       const zodResponseSchemas =
         zodSchemas && typeof zodSchemas === 'object' && 'response' in zodSchemas
-          ? (zodSchemas as { response?: Record<string | number, z.ZodTypeAny> }).response
+          ? (zodSchemas as { response?: Partial<Record<string | number, z.ZodType>> }).response
           : undefined;
       const hasZodResponseSchemas =
         zodResponseValidation && zodResponseSchemas && Object.keys(zodResponseSchemas).length > 0;
@@ -654,12 +657,11 @@ export async function registerRoutes(
         }
 
         routeOptions.preValidation = async (request, reply) => {
-          type ZodTypeAny = z.ZodTypeAny;
           const zodSchema = (zodSchemas || {}) as {
-            params?: ZodTypeAny;
-            querystring?: ZodTypeAny;
-            body?: ZodTypeAny;
-            headers?: ZodTypeAny;
+            params?: z.ZodType;
+            querystring?: z.ZodType;
+            body?: z.ZodType;
+            headers?: z.ZodType;
           };
 
           // Validate params
@@ -675,7 +677,7 @@ export async function registerRoutes(
           } else if (types.params === 'json' && jsonValidators.params) {
             if (!jsonValidators.params(request.params)) {
               return reply.status(400).send({
-                error: formatJsonSchemaError(jsonValidators.params.errors || [], 'params'),
+                error: formatJsonSchemaError(jsonValidators.params.errors ?? [], 'params'),
               });
             }
           }
@@ -693,9 +695,9 @@ export async function registerRoutes(
           } else if (types.querystring === 'json' && jsonValidators.querystring) {
             // Coerce querystring values (HTTP querystring params are always strings)
             // Convert 'true'/'false' strings to booleans, numbers to numbers, etc.
-            const queryObj = request.query as Record<string, unknown>;
+            const queryObj = request.query as Record<string, unknown> | null | undefined;
             const coercedQuery: Record<string, unknown> = {};
-            for (const [key, value] of Object.entries(queryObj || {})) {
+            for (const [key, value] of Object.entries(queryObj ?? {})) {
               if (typeof value === 'string') {
                 // Try to coerce boolean strings
                 if (value === 'true') {
@@ -718,7 +720,7 @@ export async function registerRoutes(
             // Validate the coerced query object
             if (!jsonValidators.querystring(coercedQuery)) {
               return reply.status(400).send({
-                error: formatJsonSchemaError(jsonValidators.querystring.errors || [], 'querystring'),
+                error: formatJsonSchemaError(jsonValidators.querystring.errors ?? [], 'querystring'),
               });
             }
             // Update request.query with coerced values (Ajv may have further modified them)
@@ -738,7 +740,7 @@ export async function registerRoutes(
           } else if (types.body === 'json' && jsonValidators.body) {
             if (!jsonValidators.body(request.body)) {
               return reply.status(400).send({
-                error: formatJsonSchemaError(jsonValidators.body.errors || [], 'body'),
+                error: formatJsonSchemaError(jsonValidators.body.errors ?? [], 'body'),
               });
             }
           }
@@ -756,7 +758,7 @@ export async function registerRoutes(
           } else if (types.headers === 'json' && jsonValidators.headers) {
             if (!jsonValidators.headers(request.headers)) {
               return reply.status(400).send({
-                error: formatJsonSchemaError(jsonValidators.headers.errors || [], 'headers'),
+                error: formatJsonSchemaError(jsonValidators.headers.errors ?? [], 'headers'),
               });
             }
           }
@@ -764,7 +766,7 @@ export async function registerRoutes(
       }
 
       // Add preSerialization hook for Zod response schemas when validation is enabled
-      if (hasZodResponseSchemas && zodResponseSchemas) {
+      if (hasZodResponseSchemas) {
         const zodValidationHook = async (
           // biome-ignore lint/correctness/noUnusedFunctionParameters: Parameters must match Fastify's signature
           _request: FastifyRequest,

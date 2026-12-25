@@ -25,10 +25,10 @@ describe('Swagger Schema Generation for defineRouteZod', () => {
 
   test('PATCH /api/users/:id route has correct OpenAPI definition', () => {
     const swaggerSchema = app.swagger() as OpenAPIV3.Document;
-    const path = swaggerSchema.paths?.['/api/users/{id}'];
+    const path = swaggerSchema.paths['/api/users/{id}'];
     expect(path).toBeDefined();
 
-    const patchOp = path?.patch as OpenAPIV3.OperationObject | undefined;
+    const patchOp = path?.patch;
     expect(patchOp).toBeDefined();
 
     // Verify parameters (path parameter) - this should always be present
@@ -38,14 +38,14 @@ describe('Swagger Schema Generation for defineRouteZod', () => {
     expect(idParam?.in).toBe('path');
     expect(idParam?.schema).toBeDefined();
     const schema = idParam?.schema as OpenAPIV3.SchemaObject;
-    expect(schema?.type).toBe('string');
+    expect(schema.type).toBe('string');
     expect(idParam?.required).toBe(true);
   });
 
   test('PATCH /api/users/:id requestBody schema is present and correctly structured', () => {
     const swaggerSchema = app.swagger() as OpenAPIV3.Document;
-    const path = swaggerSchema.paths?.['/api/users/{id}'];
-    const patchOp = path?.patch as OpenAPIV3.OperationObject | undefined;
+    const path = swaggerSchema.paths['/api/users/{id}'];
+    const patchOp = path?.patch;
 
     // Verify requestBody exists in OpenAPI 3.0 format
     expect(patchOp?.requestBody).toBeDefined();
@@ -54,10 +54,10 @@ describe('Swagger Schema Generation for defineRouteZod', () => {
 
     // Verify content structure
     expect(requestBody?.content).toBeDefined();
-    expect(requestBody?.content?.['application/json']).toBeDefined();
+    expect(requestBody?.content['application/json']).toBeDefined();
 
     // Verify schema exists
-    const bodySchema = requestBody?.content?.['application/json']?.schema as OpenAPIV3.SchemaObject | undefined;
+    const bodySchema = requestBody?.content['application/json']?.schema as OpenAPIV3.SchemaObject | undefined;
     expect(bodySchema).toBeDefined();
     expect(bodySchema?.type).toBe('object');
     expect(bodySchema?.properties).toBeDefined();
@@ -65,10 +65,10 @@ describe('Swagger Schema Generation for defineRouteZod', () => {
 
   test('PATCH /api/users/:id requestBody schema has correct properties', () => {
     const swaggerSchema = app.swagger() as OpenAPIV3.Document;
-    const path = swaggerSchema.paths?.['/api/users/{id}'];
-    const patchOp = path?.patch as OpenAPIV3.OperationObject | undefined;
+    const path = swaggerSchema.paths['/api/users/{id}'];
+    const patchOp = path?.patch;
     const requestBody = patchOp?.requestBody as OpenAPIV3.RequestBodyObject | undefined;
-    const bodySchema = requestBody?.content?.['application/json']?.schema as OpenAPIV3.SchemaObject | undefined;
+    const bodySchema = requestBody?.content['application/json']?.schema as OpenAPIV3.SchemaObject | undefined;
 
     expect(bodySchema?.properties).toBeDefined();
     const properties = bodySchema?.properties as Record<string, OpenAPIV3.SchemaObject> | undefined;
@@ -108,8 +108,8 @@ describe('Swagger Schema Generation for defineRouteZod', () => {
 
   test('PATCH /api/users/:id querystring parameters are present in OpenAPI', () => {
     const swaggerSchema = app.swagger() as OpenAPIV3.Document;
-    const path = swaggerSchema.paths?.['/api/users/{id}'];
-    const patchOp = path?.patch as OpenAPIV3.OperationObject | undefined;
+    const path = swaggerSchema.paths['/api/users/{id}'];
+    const patchOp = path?.patch;
 
     expect(patchOp?.parameters).toBeDefined();
     const parameters = patchOp?.parameters as OpenAPIV3.ParameterObject[] | undefined;
@@ -136,14 +136,14 @@ describe('Swagger Schema Generation for defineRouteZod', () => {
 
   test('Response schemas are included in OpenAPI definition', () => {
     const swaggerSchema = app.swagger() as OpenAPIV3.Document;
-    const path = swaggerSchema.paths?.['/api/users/{id}'];
-    const patchOp = path?.patch as OpenAPIV3.OperationObject | undefined;
+    const path = swaggerSchema.paths['/api/users/{id}'];
+    const patchOp = path?.patch;
 
     // Verify that responses object exists
     expect(patchOp?.responses).toBeDefined();
 
     // The route doesn't define a response schema, so we verify the default 200 response exists
-    const response200 = patchOp?.responses?.['200'] as OpenAPIV3.ResponseObject | undefined;
+    const response200 = patchOp?.responses['200'] as OpenAPIV3.ResponseObject | undefined;
     expect(response200).toBeDefined();
 
     // If a response schema was defined, we would verify its structure here
@@ -155,16 +155,16 @@ describe('Swagger Schema Generation for defineRouteZod', () => {
     const swaggerSchema = app.swagger() as OpenAPIV3.Document;
 
     // Check POST /api/orders route (mixed schemas)
-    const ordersPath = swaggerSchema.paths?.['/api/orders'];
+    const ordersPath = swaggerSchema.paths['/api/orders'];
     expect(ordersPath).toBeDefined();
-    const ordersPostOp = ordersPath?.post as OpenAPIV3.OperationObject | undefined;
+    const ordersPostOp = ordersPath?.post;
     expect(ordersPostOp).toBeDefined();
     // Note: requestBody may not appear due to custom validation, but route should exist
 
     // Check POST /api/reviews/:productId route (mixed schemas)
-    const reviewsPath = swaggerSchema.paths?.['/api/reviews/{productId}'];
+    const reviewsPath = swaggerSchema.paths['/api/reviews/{productId}'];
     expect(reviewsPath).toBeDefined();
-    const reviewsPostOp = reviewsPath?.post as OpenAPIV3.OperationObject | undefined;
+    const reviewsPostOp = reviewsPath?.post;
     expect(reviewsPostOp).toBeDefined();
     expect(reviewsPostOp?.parameters).toBeDefined();
     const productIdParam = reviewsPostOp?.parameters?.find(
@@ -175,11 +175,11 @@ describe('Swagger Schema Generation for defineRouteZod', () => {
 
   test('OpenAPI metadata fields are passed through to Swagger output', () => {
     const swaggerSchema = app.swagger() as OpenAPIV3.Document;
-    const path = swaggerSchema.paths?.['/api/users/{id}'];
+    const path = swaggerSchema.paths['/api/users/{id}'];
     expect(path).toBeDefined();
 
     // Test PUT route which has description, summary, tags, operationId, and security
-    const putOp = path?.put as OpenAPIV3.OperationObject | undefined;
+    const putOp = path?.put;
     expect(putOp).toBeDefined();
 
     // Verify OpenAPI metadata fields are present
@@ -203,8 +203,8 @@ describe('Swagger Schema Generation for defineRouteZod', () => {
 
     // Verify that any additional fields in the schema are copied through
     // by checking that our schema cleaning logic preserves all non-excluded fields
-    const path = swaggerSchema.paths?.['/api/users/{id}'];
-    const putOp = path?.put as OpenAPIV3.OperationObject | undefined;
+    const path = swaggerSchema.paths['/api/users/{id}'];
+    const putOp = path?.put;
 
     // The route has these OpenAPI fields, and they're all present
     expect(putOp).toBeDefined();

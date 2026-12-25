@@ -24,7 +24,7 @@ import * as z from 'zod';
  * const jsonSchema = toJsonSchema(userSchema);
  * ```
  */
-export const toJsonSchema = (schema: z.ZodTypeAny) => {
+export const toJsonSchema = (schema: z.ZodType) => {
   const jsonSchema = z.toJSONSchema(schema, {
     target: 'draft-2020-12',
     unrepresentable: 'any',

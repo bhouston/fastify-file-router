@@ -20,7 +20,7 @@ export const route = defineRouteZod({
       items: z
         .array(
           z.object({
-            productId: z.string().uuid('Product ID must be a valid UUID'),
+            productId: z.uuid('Product ID must be a valid UUID'),
             quantity: z.number().int().positive('Quantity must be a positive integer'),
             price: z.number().positive('Price must be positive'),
           }),

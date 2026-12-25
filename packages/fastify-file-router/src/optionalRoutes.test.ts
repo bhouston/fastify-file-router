@@ -34,7 +34,7 @@ describe('optional parameter suffix routing', () => {
     const segment = `${convention === 'remix' ? '$assetName' : '[assetName]'}?[@version]`;
     const file =
       layout === 'folder'
-        ? path.join(root, segment, `${extension ? extension + '.' : ''}get.js`)
+        ? path.join(root, segment, `${extension}.get.js`)
         : path.join(root, `${segment}${extension}.get.js`);
     try {
       await fs.mkdir(path.dirname(file), { recursive: true });

@@ -9,7 +9,7 @@ import { z } from 'zod';
  * @param value - Any value to test.
  * @returns `true` when the value looks like a Zod schema (has `_def` and `safeParse`).
  */
-export function isZodSchema(value: unknown): value is z.ZodTypeAny {
+export function isZodSchema(value: unknown): value is z.ZodType {
   return typeof value === 'object' && value !== null && '_def' in value && 'safeParse' in value;
 }
 
@@ -19,15 +19,15 @@ export function isZodSchema(value: unknown): value is z.ZodTypeAny {
  */
 export interface ZodRouteSchema {
   /** Schema for the URL path parameters. */
-  params?: z.ZodTypeAny | JSONSchema;
+  params?: z.ZodType | JSONSchema;
   /** Schema for the query string. */
-  querystring?: z.ZodTypeAny | JSONSchema;
+  querystring?: z.ZodType | JSONSchema;
   /** Schema for the request body. */
-  body?: z.ZodTypeAny | JSONSchema;
+  body?: z.ZodType | JSONSchema;
   /** Schema for the request headers. */
-  headers?: z.ZodTypeAny | JSONSchema;
+  headers?: z.ZodType | JSONSchema;
   /** Response schemas keyed by status code. */
-  response?: Record<string | number, z.ZodTypeAny | JSONSchema>;
+  response?: Record<string | number, z.ZodType | JSONSchema>;
   // Allow other FastifySchema properties like description, tags, etc.
   [key: string]: unknown;
 }
@@ -53,29 +53,29 @@ export interface SchemaTypeIndicators {
  * Returns unknown for properties that don't exist (matching Fastify's default behavior)
  */
 type ExtractZodSchemaTypes<T extends ZodRouteSchema> = {
-  Params: T['params'] extends z.ZodTypeAny
+  Params: T['params'] extends z.ZodType
     ? z.infer<T['params']>
     : T['params'] extends JSONSchema
       ? FromSchema<T['params']>
       : unknown;
-  Body: T['body'] extends z.ZodTypeAny
+  Body: T['body'] extends z.ZodType
     ? z.infer<T['body']>
     : T['body'] extends JSONSchema
       ? FromSchema<T['body']>
       : unknown;
-  Querystring: T['querystring'] extends z.ZodTypeAny
+  Querystring: T['querystring'] extends z.ZodType
     ? z.infer<T['querystring']>
     : T['querystring'] extends JSONSchema
       ? FromSchema<T['querystring']>
       : unknown;
-  Headers: T['headers'] extends z.ZodTypeAny
+  Headers: T['headers'] extends z.ZodType
     ? z.infer<T['headers']>
     : T['headers'] extends JSONSchema
       ? FromSchema<T['headers']>
       : unknown;
-  Response: T['response'] extends Record<string | number, z.ZodTypeAny | JSONSchema>
+  Response: T['response'] extends Record<string | number, z.ZodType | JSONSchema>
     ? {
-        [K in keyof T['response']]: T['response'][K] extends z.ZodTypeAny
+        [K in keyof T['response']]: T['response'][K] extends z.ZodType
           ? z.infer<T['response'][K]>
           : T['response'][K] extends JSONSchema
             ? FromSchema<T['response'][K]>
@@ -106,15 +106,15 @@ export interface DefinedZodRoute<T extends ZodRouteSchema> {
     /** The original Zod schemas, kept for runtime validation. Present only when at least one field uses Zod. */
     __zodSchemas?: Partial<{
       /** Zod schema for the path parameters. */
-      params?: z.ZodTypeAny;
+      params?: z.ZodType;
       /** Zod schema for the query string. */
-      querystring?: z.ZodTypeAny;
+      querystring?: z.ZodType;
       /** Zod schema for the request body. */
-      body?: z.ZodTypeAny;
+      body?: z.ZodType;
       /** Zod schema for the request headers. */
-      headers?: z.ZodTypeAny;
+      headers?: z.ZodType;
       /** Zod response schemas keyed by status code. */
-      response?: Record<string | number, z.ZodTypeAny>;
+      response?: Record<string | number, z.ZodType>;
     }>;
     /** Records whether each field was supplied as a Zod or JSON Schema. */
     __schemaTypes?: SchemaTypeIndicators;
@@ -129,7 +129,7 @@ export interface DefinedZodRoute<T extends ZodRouteSchema> {
  * Note: z.date() and z.coerce.date() are not supported. Use z.iso.datetime() instead
  * for date fields, which validates ISO 8601 datetime strings and is JSON-compatible.
  */
-function zodToJsonSchema(schema: z.ZodTypeAny): Record<string, unknown> {
+function zodToJsonSchema(schema: z.ZodType): Record<string, unknown> {
   const jsonSchema = z.toJSONSchema(schema, {
     target: 'draft-2020-12',
     unrepresentable: 'any',
@@ -243,11 +243,11 @@ export function defineRouteZod<T extends ZodRouteSchema>(route: {
   const inputSchema = route.schema;
   const fastifySchema: FastifySchema = {};
   const zodSchemas: Partial<{
-    params?: z.ZodTypeAny;
-    querystring?: z.ZodTypeAny;
-    body?: z.ZodTypeAny;
-    headers?: z.ZodTypeAny;
-    response?: Record<string | number, z.ZodTypeAny>;
+    params?: z.ZodType;
+    querystring?: z.ZodType;
+    body?: z.ZodType;
+    headers?: z.ZodType;
+    response?: Record<string | number, z.ZodType>;
   }> = {};
   const schemaTypes: SchemaTypeIndicators = {};
 
@@ -302,7 +302,7 @@ export function defineRouteZod<T extends ZodRouteSchema>(route: {
   // Process response schemas (can mix Zod and JSON Schema)
   if (inputSchema.response) {
     const responseSchemas: Record<string, Record<string, unknown>> = {};
-    const zodResponseSchemas: Record<string | number, z.ZodTypeAny> = {};
+    const zodResponseSchemas: Record<string | number, z.ZodType> = {};
     const responseSchemaTypes: Record<string | number, 'zod' | 'json'> = {};
 
     for (const [statusCode, responseSchema] of Object.entries(inputSchema.response)) {
