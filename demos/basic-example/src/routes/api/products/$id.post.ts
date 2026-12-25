@@ -8,7 +8,7 @@ export const route = defineRouteZod({
   schema: {
     // Use Zod for complex validation (UUID format)
     params: z.object({
-      id: z.string().uuid('ID must be a valid UUID'),
+      id: z.uuid('ID must be a valid UUID'),
     }),
     // Use JSON Schema for simple body validation
     body: {

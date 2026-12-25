@@ -8,7 +8,7 @@ export const route = defineRouteZod({
   schema: {
     // Zod for params - complex validation
     params: z.object({
-      productId: z.string().uuid('Product ID must be a valid UUID'),
+      productId: z.uuid('Product ID must be a valid UUID'),
     }),
     // JSON Schema for querystring - simple validation
     // Note: For boolean querystring params, use string enum or handle in code

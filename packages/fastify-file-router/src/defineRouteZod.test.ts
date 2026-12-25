@@ -490,7 +490,7 @@ describe('defineRouteZod - mixed Zod and JSON Schema', () => {
 
     expect(route.schema).toBeDefined();
     expect(route.schema.__schemaTypes).toBeDefined();
-    expect(Object.keys(route.schema.__schemaTypes || {})).toHaveLength(0);
+    expect(Object.keys(route.schema.__schemaTypes ?? {})).toHaveLength(0);
   });
 });
 
