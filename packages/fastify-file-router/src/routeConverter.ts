@@ -29,6 +29,8 @@ function isParameterSegment(segment: string): boolean {
  * @param segments - Array of route segments
  * @param fullPath - The full path to the file (for error messages)
  * @returns Processed segments with [.] merged
+ * @ensures result.length <= segments.length
+ * @ensures result.every(s => s.length > 0)
  */
 function mergeLiteralDots(segments: string[], fullPath: string): string[] {
   const merged: string[] = [];
@@ -42,26 +44,15 @@ function mergeLiteralDots(segments: string[], fullPath: string): string[] {
       }
       // Keep literal extensions separate from Remix or Next.js parameters.
       // Parameters should end at [.], and [.] + next segment should be merged separately
-      const prevSegment = merged[merged.length - 1];
-      if (prevSegment !== undefined && isParameterSegment(prevSegment)) {
-        // Keep the parameter segment as-is, merge [.] with next segment
-        const next = segments[i + 1];
-        if (next) {
-          merged.push(`.${next}`);
-          i++; // Skip next segment
-        } else {
-          merged.push('.');
-        }
+      const prevSegment = merged[merged.length - 1]!;
+      const next = i + 1 < segments.length ? segments[i + 1] : undefined;
+      const extension = next ? `.${next}` : '.';
+      if (isParameterSegment(prevSegment)) {
+        merged.push(extension);
       } else {
-        // Normal merge: merge [.] with previous segment
-        const next = segments[i + 1];
-        if (next) {
-          merged[merged.length - 1] += `.${next}`;
-          i++; // Skip next segment
-        } else {
-          merged[merged.length - 1] += '.';
-        }
+        merged[merged.length - 1] = prevSegment + extension;
       }
+      if (next) i++;
     } else {
       merged.push(segment);
     }
@@ -163,9 +154,27 @@ export function toRouteNextStyle(segments: string[], fullPath: string): string {
   return pathParts.join('/');
 }
 
+type OptionalSuffix = { token: string; required: string; delimiter: string; optional: string };
+
+/**
+ * Each path has a version with the suffix and one without, up to the maximum JS array length.
+ * @ensures result.length === Math.min(paths.length * 2, 0xffffffff)
+ */
+function expandSuffix(paths: readonly string[], suffix: OptionalSuffix): string[] {
+  const { token, required, delimiter, optional } = suffix;
+  // A regex terminates the first parameter before delimiters other than '-' or '.'.
+  // Reserve the delimiter so malformed suffixes cannot fall back to the bare-name route.
+  const escaped = delimiter === '-' ? '\\-' : delimiter;
+  const name = `:${required}([^${escaped}]+)`;
+  return paths.flatMap((routePath) => [
+    routePath.replace(`:${token}`, `${name}${delimiter}:${optional}([^${escaped}]+)`),
+    routePath.replace(`:${token}`, name),
+  ]);
+}
+
 /** Expand optional suffix blocks into concrete Fastify paths. */
 export function toRoutePaths(segments: string[], convention: 'remix' | 'next', fullPath: string): string[] {
-  const suffixes: { token: string; required: string; delimiter: string; optional: string }[] = [];
+  const suffixes: OptionalSuffix[] = [];
   let prefix = '__ffr_optional_';
   while (segments.some((segment) => segment.includes(prefix))) prefix += '_';
   const prepared = segments.map((segment) => {
@@ -185,15 +194,8 @@ export function toRoutePaths(segments: string[], convention: 'remix' | 'next', f
   });
   const convert = convention === 'remix' ? toRouteRemixStyle : toRouteNextStyle;
   let paths = [convert(prepared, fullPath)];
-  for (const { token, required, delimiter, optional } of suffixes) {
-    // A regex terminates the first parameter before delimiters other than '-' or '.'.
-    // Reserve the delimiter so malformed suffixes cannot fall back to the bare-name route.
-    const escaped = delimiter === '-' ? '\\-' : delimiter;
-    const name = `:${required}([^${escaped}]+)`;
-    paths = paths.flatMap((routePath) => [
-      routePath.replace(`:${token}`, `${name}${delimiter}:${optional}([^${escaped}]+)`),
-      routePath.replace(`:${token}`, name),
-    ]);
+  for (const suffix of suffixes) {
+    paths = expandSuffix(paths, suffix);
   }
   return paths;
 }
