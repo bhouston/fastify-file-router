@@ -212,6 +212,8 @@ export function convertRoutePath(segments: string[], convention: FileRouteConven
  * @param routePath - The route path
  * @param mount - The mount point
  * @returns The full URL path
+ * @ensures result.startsWith('/')
+ * @ensures mount !== '/' || routePath.startsWith('/') || result === '/' + routePath
  */
 export function buildUrl(routePath: string, mount: string): string {
   let url = routePath;
@@ -234,6 +236,8 @@ export function buildUrl(routePath: string, mount: string): string {
  * Returns true if a directory segment is a route group (parenthesized).
  * Route groups like (auth) or (marketing) are used for organization only and do not appear in the URL.
  * @param segment - A single path segment (directory name)
+ * @ensures !result || segment.length >= 2
+ * @ensures result === (segment.startsWith('(') && segment.endsWith(')'))
  */
 export function isRouteGroupSegment(segment: string): boolean {
   return segment.length >= 2 && segment.startsWith('(') && segment.endsWith(')');

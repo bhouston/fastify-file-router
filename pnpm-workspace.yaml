@@ -11,6 +11,8 @@ linkWorkspacePackages: true
 minimumReleaseAgeExclude:
   - '@vitest/*'
   - vitest
+  - '@rattlescript/cli@0.0.16'
+  - '@rattlescript/core@0.0.16'
 
 overrides:
   # websocket-driver <0.8.3 has critical/high advisories; sockjs (docs dev server) still asks for ^0.7
