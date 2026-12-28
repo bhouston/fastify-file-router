@@ -8,6 +8,13 @@ import { defaultExcludePatterns } from './constants.js';
 import type { FastifyFileRouterOptions } from './FastifyFileRouterOptions.js';
 import { createRouteRegistrationRuntimeContext, registerRoutes } from './routeRegistration.js';
 
+/**
+ * @ensures result === (Number.isInteger(limit) && limit > 0)
+ */
+function validTaskLimit(limit: number): boolean {
+  return Number.isInteger(limit) && limit >= 1;
+}
+
 const fastifyFileRouterPlugin: FastifyPluginAsync<FastifyFileRouterOptions> = async (
   fastify,
   {
@@ -38,7 +45,7 @@ const fastifyFileRouterPlugin: FastifyPluginAsync<FastifyFileRouterOptions> = as
     throw new Error(`Mount point "${mount}" must start with a slash`);
   }
 
-  if (!Number.isInteger(maxConcurrentTasks) || maxConcurrentTasks < 1) {
+  if (!validTaskLimit(maxConcurrentTasks)) {
     throw new Error(`Invalid maxConcurrentTasks "${maxConcurrentTasks}", must be an integer greater than 0`);
   }
 

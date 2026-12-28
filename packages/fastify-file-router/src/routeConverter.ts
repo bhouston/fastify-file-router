@@ -17,6 +17,14 @@ export function toHttpMethod(method: string, fullPath: string): HTTPMethods {
 }
 
 /**
+ * @ensures result === (segment.startsWith('$') || (segment.startsWith('[') && segment.endsWith(']')))
+ * @ensures !result || segment.length > 0
+ */
+function isParameterSegment(segment: string): boolean {
+  return segment.startsWith('$') || (segment.startsWith('[') && segment.endsWith(']'));
+}
+
+/**
  * Pre-processes segments to merge [.] with adjacent segments.
  * @param segments - Array of route segments
  * @param fullPath - The full path to the file (for error messages)
@@ -35,7 +43,7 @@ function mergeLiteralDots(segments: string[], fullPath: string): string[] {
       // Keep literal extensions separate from Remix or Next.js parameters.
       // Parameters should end at [.], and [.] + next segment should be merged separately
       const prevSegment = merged[merged.length - 1];
-      if (prevSegment?.startsWith('$') || (prevSegment?.startsWith('[') && prevSegment.endsWith(']'))) {
+      if (prevSegment !== undefined && isParameterSegment(prevSegment)) {
         // Keep the parameter segment as-is, merge [.] with next segment
         const next = segments[i + 1];
         if (next) {
@@ -59,6 +67,14 @@ function mergeLiteralDots(segments: string[], fullPath: string): string[] {
     }
   }
   return merged;
+}
+
+/**
+ * @ensures result === '*' || result.startsWith(':')
+ * @ensures param === undefined || param === '' ? result === '*' : result === ':' + param
+ */
+function remixParameter(param: string | undefined): string {
+  return param ? `:${param}` : '*';
 }
 
 /**
@@ -92,7 +108,7 @@ export function toRouteRemixStyle(segments: string[], fullPath: string): string 
     const match = segment.match(remixParamRegex);
     if (match?.groups) {
       const param = match.groups.param;
-      pathParts.push(param && param.length > 0 ? `:${param}` : '*');
+      pathParts.push(remixParameter(param));
     } else {
       pathParts.push(segment);
     }

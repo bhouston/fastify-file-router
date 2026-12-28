@@ -23,6 +23,17 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 describe('parseFileName', () => {
+  test('keeps literal text distinct from escaped dots and optional suffixes', () => {
+    const file = 'api__LITERAL_DOT__v1.$id?[.format].icon[.]svg.get.ts';
+    expect(parseFileName(file, ['.ts'], file)?.routeSegments).toEqual([
+      'api__LITERAL_DOT__v1',
+      '$id?[.format]',
+      'icon',
+      '[.]',
+      'svg',
+    ]);
+  });
+
   test('parses valid route file names', () => {
     const result = parseFileName('get.ts', ['.ts'], '/test/get.ts');
     expect(result).toEqual({
@@ -108,6 +119,13 @@ describe('convertRoutePath', () => {
 });
 
 describe('buildUrl', () => {
+  test('joins a trailing slash mount with exactly one separator', () => {
+    expect(buildUrl('health', '/api/')).toBe('/api/health');
+    expect(buildUrl('/health', '/api/')).toBe('/api/health');
+    expect(buildUrl('', '/api/')).toBe('/api/');
+    expect(buildUrl('/', '/api/')).toBe('/api/');
+  });
+
   test('builds URL with root mount', () => {
     expect(buildUrl('api/health', '/')).toBe('/api/health');
     expect(buildUrl('/api/health', '/')).toBe('/api/health');
@@ -146,6 +164,13 @@ describe('isRouteGroupSegment', () => {
 });
 
 describe('shouldExcludeFile', () => {
+  test('applies a global exclusion independently to every matching route', () => {
+    const pattern = /^private/g;
+    expect(shouldExcludeFile('private.get.ts', [pattern])).toBe(pattern);
+    expect(shouldExcludeFile('private.post.ts', [pattern])).toBe(pattern);
+    expect(pattern.lastIndex).toBe(0);
+  });
+
   test('excludes files matching patterns', () => {
     const patterns = [/^[.|_].*/, /\.test\.ts$/];
     expect(shouldExcludeFile('.hidden.ts', patterns)).toBeDefined();
