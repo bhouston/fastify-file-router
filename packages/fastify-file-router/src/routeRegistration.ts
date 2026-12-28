@@ -125,49 +125,20 @@ export function parseFileName(
   extensions: string[],
   fullPath: string,
 ): { routeSegments: string[]; method: string; extension: string } | null {
-  // Replace [.] with a placeholder that doesn't contain dots
-  // Since [.] represents a literal dot in the route, we replace it before splitting
-  const placeholder = '__LITERAL_DOT__';
+  // Only dots outside optional suffixes separate segments. NUL cannot occur in a filename.
+  const protectedName = fileName.replace(/\?\[[^\]]*\]/g, (block) => block.replaceAll('.', '\0'));
 
-  // Replace [.] with placeholder (no dots in placeholder to avoid splitting issues)
-  const fileNameWithPlaceholder = fileName
-    .replace(/\?\[[^\]]*\]/g, (block) => block.replaceAll('.', '\0'))
-    .replace(/\[\.\]/g, placeholder);
-
-  // Split by dots - the placeholder will be part of a segment
-  const segments = fileNameWithPlaceholder.split('.').map((segment) => segment.replaceAll('\0', '.'));
-
-  // Check segment count first
-  if (segments.length < 2) {
+  // Capture both delimiters so escaped dots are preserved for the route converter.
+  const segments = protectedName.split(/(\[\.\]|\.)/);
+  if (!segments.includes('.')) {
     throw new Error(
       `Invalid file name "${fileName}" in file ${fullPath}, must have at least 2 segments separated by a dot`,
     );
   }
 
-  // Process segments: split segments that contain the placeholder and restore [.]
-  const processedSegments: string[] = [];
-  for (const seg of segments) {
-    if (seg === placeholder) {
-      // Standalone placeholder segment
-      processedSegments.push('[.]');
-    } else if (seg.includes(placeholder)) {
-      // Segment contains placeholder - split it
-      const parts = seg.split(placeholder);
-      for (let i = 0; i < parts.length; i++) {
-        const part = parts[i];
-        if (part) {
-          processedSegments.push(part);
-        }
-        // Add [.] between parts (but not after the last part)
-        if (i < parts.length - 1) {
-          processedSegments.push('[.]');
-        }
-      }
-    } else if (seg) {
-      // Regular segment (filter out empty strings)
-      processedSegments.push(seg);
-    }
-  }
+  const processedSegments = segments
+    .filter((segment) => segment !== '' && segment !== '.')
+    .map((segment) => segment.replaceAll('\0', '.'));
 
   const extensionSegment = `.${processedSegments[processedSegments.length - 1]}`;
   const methodSegment = processedSegments[processedSegments.length - 2];
@@ -214,22 +185,15 @@ export function convertRoutePath(segments: string[], convention: FileRouteConven
  * @returns The full URL path
  * @ensures result.startsWith('/')
  * @ensures mount !== '/' || routePath.startsWith('/') || result === '/' + routePath
+ * @ensures !mount.startsWith('/') || result.startsWith(mount)
+ * @ensures !mount.startsWith('/') || !mount.endsWith('/') || routePath.startsWith('/') || result === mount + routePath
+ * @ensures !mount.startsWith('/') || mount.endsWith('/') || !routePath.startsWith('/') || result === mount + routePath
  */
 export function buildUrl(routePath: string, mount: string): string {
-  let url = routePath;
-  // Remove leading slash from routePath to avoid double slashes
-  if (url.startsWith('/')) {
-    url = url.substring(1);
-  }
-  // add mount if present
-  if (mount !== '/') {
-    url = `${mount}/${url}`;
-  }
-  // add preceding '/' if missing
-  if (!url.startsWith('/')) {
-    url = `/${url}`;
-  }
-  return url;
+  const base = mount.startsWith('/') ? mount : `/${mount}`;
+  const prefix = base.endsWith('/') ? base : `${base}/`;
+  const pathPart = routePath.startsWith('/') ? routePath.substring(1) : routePath;
+  return prefix + pathPart;
 }
 
 /**
@@ -251,7 +215,7 @@ export function isRouteGroupSegment(segment: string): boolean {
  */
 export function shouldExcludeFile(fileName: string, excludePatterns: RegExp[]): RegExp | undefined {
   for (const pattern of excludePatterns) {
-    if (pattern.test(fileName)) {
+    if (fileName.search(pattern) !== -1) {
       return pattern;
     }
   }
@@ -328,6 +292,15 @@ export function extractZodSchemaParams(zodSchema: z.ZodType): string[] {
 }
 
 /**
+ * @ensures result.length <= schemaParams.length
+ * @ensures result.every(name => schemaParams.includes(name) && !routeParams.includes(name))
+ * @ensures schemaParams.every(name => routeParams.includes(name) || result.includes(name))
+ */
+function missingRouteParams(schemaParams: readonly string[], routeParams: readonly string[]): string[] {
+  return schemaParams.filter((name) => !routeParams.includes(name));
+}
+
+/**
  * Validates that param schema properties match route path parameters.
  * @param routePath - The route path
  * @param paramsSchema - The params schema (JSON Schema or Zod)
@@ -375,7 +348,7 @@ export function validateParamsSchema(
   }
 
   // Check that all schema properties exist in route parameters
-  const missingInRoute = schemaParams.filter((param) => !routeParams.includes(param));
+  const missingInRoute = missingRouteParams(schemaParams, routeParams);
 
   if (missingInRoute.length > 0) {
     throw new Error(
