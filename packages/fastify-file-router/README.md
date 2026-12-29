@@ -2,7 +2,7 @@
   <a href="https://npmjs.com/package/fastify-file-router"><img src="https://img.shields.io/npm/v/fastify-file-router.svg" alt="npm package"></a>
   <a href="https://www.npmtrends.com/fastify-file-router"><img src="https://img.shields.io/npm/dw/fastify-file-router.svg" alt="npm downloads"></a>
   <a href="https://codecov.io/gh/bhouston/fastify-file-router"><img src="https://codecov.io/gh/bhouston/fastify-file-router/branch/main/graph/badge.svg" alt="coverage"></a>
-  <a href="https://github.com/bhouston/fastify-file-router/actions/workflows/verify.yml"><img src="https://raw.githubusercontent.com/bhouston/fastify-file-router/rattlescript-badges/verified.svg" alt="RattleScript verified coverage in selected modules"></a>
+  <a href="https://github.com/bhouston/fastify-file-router/actions/workflows/verify.yml"><img src="https://raw.githubusercontent.com/bhouston/fastify-file-router/verifyscript-badges/verified.svg" alt="VerifyScript verified coverage in selected modules"></a>
   <a href="https://discord.gg/fwupDN493R"><img src="https://img.shields.io/badge/chat-discord-blue?style=flat&logo=discord" alt="discord chat"></a>
   <a href="https://fastify-file-router.ben3d.ca/"><img src="https://img.shields.io/badge/docs-read-blue?style=flat" alt="documentation"></a>
 </p>
