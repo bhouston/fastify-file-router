@@ -30,6 +30,7 @@ function isParameterSegment(segment: string): boolean {
  * @returns Processed segments with [.] merged
  * @ensures result.length <= segments.length
  * @ensures result.every(s => s.length > 0)
+ * @ensures segments.length !== 0 || result.length === 0
  */
 function mergeLiteralDots(segments: string[], fullPath: string): string[] {
   const merged: string[] = [];
