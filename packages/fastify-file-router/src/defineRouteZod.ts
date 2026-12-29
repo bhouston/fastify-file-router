@@ -163,6 +163,7 @@ export function formatZodError(error: z.ZodError, component: string): string {
  * @param errors - Ajv-style validation errors with an `instancePath` and optional `message`.
  * @param component - Which part of the request failed, such as `params` or `body`.
  * @returns The `Bad Request: ...` message, with each issue prefixed by its property path.
+ * @ensures result.startsWith('Bad Request: ' + component + ' - ')
  */
 export function formatJsonSchemaError(
   errors: Array<{ instancePath: string; message?: string }>,
