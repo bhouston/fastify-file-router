@@ -1,5 +1,5 @@
 import type { HTTPMethods } from 'fastify';
-import { methodRegex, nextParamRegex, nextSegment, remixParamRegex, remixSegment } from './constants.js';
+import { nextParamRegex, nextSegment, remixParamRegex, remixSegment, validMethods } from './constants.js';
 
 /**
  * Validates and converts a method string to an HTTPMethods type.
@@ -9,8 +9,7 @@ import { methodRegex, nextParamRegex, nextSegment, remixParamRegex, remixSegment
  * @throws Error if the method is invalid
  */
 export function toHttpMethod(method: string, fullPath: string): HTTPMethods {
-  // Validate method
-  if (!method || !methodRegex.test(method)) {
+  if (!validMethods.some((verb) => verb === method)) {
     throw new Error(`Invalid method "${method}" in file ${fullPath}`);
   }
   return method;

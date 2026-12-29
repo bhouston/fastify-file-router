@@ -11,6 +11,10 @@ describe('toHttpMethod', () => {
     expect(toHttpMethod('head', '/test')).toBe('head');
   });
 
+  test.each(['get.ts', 'post.foo'])('rejects a filename in place of a method (%s)', (name) => {
+    expect(() => toHttpMethod(name, '/test')).toThrow(`Invalid method "${name}" in file /test`);
+  });
+
   test('throws error for invalid methods', () => {
     expect(() => toHttpMethod('invalid', '/test/file.ts')).toThrow('Invalid method "invalid" in file /test/file.ts');
     expect(() => toHttpMethod('', '/test/file.ts')).toThrow('Invalid method "" in file /test/file.ts');
