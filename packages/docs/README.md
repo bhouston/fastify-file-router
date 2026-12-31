@@ -1,5 +1,10 @@
 # Documentation website
 
+<p align="center">
+  <a href="https://codecov.io/gh/bhouston/fastify-file-router"><img src="https://codecov.io/gh/bhouston/fastify-file-router/branch/main/graph/badge.svg" alt="coverage"></a>
+  <a href="https://github.com/bhouston/fastify-file-router/actions/workflows/verify.yml"><img src="https://raw.githubusercontent.com/bhouston/fastify-file-router/verifyscript-badges/verified.svg" title="Repository verification coverage" alt="VerifyScript verified coverage in selected modules"></a>
+</p>
+
 Docusaurus site for Fastify File Router, deployed to <https://fastify-file-router.ben3d.ca/>.
 
 From the repository root:
